@@ -1,0 +1,8 @@
+{
+  "name": "mcp-memory",
+  "description": "Smart memory for AI agents with exponential decay, frequency-weighted relevance, and automatic category promotion. Solves the problem of one-time questions becoming permanent obsessions.",
+  "repository": "https://github.com/ShipItAndPray/mcp-memory",
+  "license": "MIT",
+  "runtime": "node",
+  "command": "npx -y mcp-memory"
+}

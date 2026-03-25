@@ -4,6 +4,8 @@ Smart memory for AI agents. Memories decay, topics are frequency-weighted, one-t
 
 **Solves [the Karpathy problem](https://x.com/karpathy/status/2036836816654147718): "A single question from 2 months ago keeps coming up as a deep interest with undue mentions in perpetuity."**
 
+[![mcp-memory MCP server](https://glama.ai/mcp/servers/ShipItAndPray/mcp-memory/badges/card.svg)](https://glama.ai/mcp/servers/ShipItAndPray/mcp-memory)
+
 ## In Action
 
 ```

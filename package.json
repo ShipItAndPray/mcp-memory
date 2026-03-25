@@ -1,0 +1,10 @@
+{
+  "name": "mcp-memory",
+  "version": "0.1.0",
+  "description": "Smart memory for AI agents. Memories decay, topics are frequency-weighted, one-time questions don't become obsessions. Solves the Karpathy memory problem.",
+  "main": "index.js",
+  "bin": { "mcp-memory": "./index.js" },
+  "type": "module",
+  "keywords": ["mcp", "mcp-server", "memory", "ai-agents", "personalization", "context", "decay", "llm-memory", "model-context-protocol"],
+  "license": "MIT"
+}

@@ -4,6 +4,17 @@ Smart memory for AI agents. Memories decay, topics are frequency-weighted, one-t
 
 **Solves [the Karpathy problem](https://x.com/karpathy/status/2036836816654147718): "A single question from 2 months ago keeps coming up as a deep interest with undue mentions in perpetuity."**
 
+## What's New in v0.2.0
+
+- **Auto-categorization** — no need to specify category, inferred from content
+- **Semantic dedup** — bigram similarity prevents duplicate memories
+- **Preference supersede** — "prefers dark mode" then "prefers light mode" updates, not duplicates
+- **Recall auto-reinforces** — searching for a topic counts as a mention
+- **Recall auto-prunes** — dead memories cleaned up on every read
+- **System prompt injection** — active memories provided via MCP prompts capability
+- **Fuzzy forget** — "VS Code" matches "User prefers VS Code for all editing"
+- **7 tools → 4 tools** — simpler API, higher adoption (backwards compatible)
+
 ## In Action
 
 ```
@@ -36,7 +47,10 @@ After 60 days:
 | All memories equal weight | Categories: one-time (7d), question (14d), interest (60d), preference (180d) |
 | No decay | Exponential decay — old memories naturally fade |
 | No frequency tracking | Mentioned 5+ times → auto-upgrades from "question" to "interest" |
-| Keyword matching | Relevance scoring: decay × frequency × match quality |
+| Keyword matching | Bigram similarity + relevance scoring |
+| Agent must decide to remember | Auto-categorizes from content patterns |
+| Contradicting preferences coexist | New preference supersedes old one |
+| Manual cleanup required | Auto-prunes dead memories on recall |
 
 ## Install
 
@@ -53,48 +67,60 @@ After 60 days:
 
 | Tool | What it does |
 |------|-------------|
-| `remember` | Store a memory with category. Auto-detects duplicates and reinforces. |
-| `recall` | Retrieve memories ranked by smart relevance, not just keyword match. |
-| `forget` | Explicitly delete a memory. |
-| `reinforce` | User mentioned topic again — boost relevance, reset decay clock. |
-| `inspect` | Debug view: all memories with decay status and scores. |
-| `prune` | Auto-remove memories below relevance threshold. |
-| `stats` | Health overview: active, fading, dead memories. |
+| `remember` | Store a memory. Auto-categorizes from content. Auto-deduplicates via bigram similarity. Supersedes conflicting preferences. |
+| `recall` | Retrieve memories ranked by relevance. Auto-reinforces top match. Auto-prunes dead memories. |
+| `forget` | Delete a memory by ID or fuzzy content match. |
+| `inspect` | Debug view: all memories with decay status, relevance scores, category breakdown, health. |
 
-## Memory Categories
+## Auto-Categorization
 
-| Category | Decay Half-life | Use For |
-|----------|----------------|---------|
-| `one-time` | 7 days | Casual question, unlikely to matter again |
-| `question` | 14 days | Regular question, might come back |
-| `interest` | 60 days | Recurring topic (auto-promoted after 5 mentions) |
-| `context` | 30 days | Situational context, project-specific |
-| `preference` | 180 days | User stated preference ("I prefer X") |
-| `correction` | 365 days | User corrected the agent ("No, I meant X") |
-| `fact` | 365 days | Factual info about the user (role, location) |
+No need to specify category — it's inferred from content:
+
+| Content Pattern | Auto-Category | Decay |
+|----------------|---------------|-------|
+| "prefers X", "likes X", "always uses X" | `preference` | 180 days |
+| "works as X", "is a X", "lives in X" | `fact` | 365 days |
+| "actually X", "meant X", "wrong" | `correction` | 365 days |
+| "currently building", "working on" | `context` | 30 days |
+| "what is X", "how to X" | `one-time` | 7 days |
+| anything else | `question` | 14 days |
+
+You can still override: `remember(content: "...", category: "preference")`
 
 ## Examples
 
-**User asks about Rust once:**
+**Auto-categorized preference:**
 ```
-remember(content: "User asked about Rust programming", category: "one-time")
-→ Stored. Decays to 50% in 7 days. Gone in a month.
-```
-
-**User keeps mentioning Python (5th time):**
-```
-remember(content: "User asked about Python")
-→ Reinforced (mention #5). Auto-upgraded from "question" to "interest". Now persists 60 days.
+remember(content: "User prefers TypeScript over JavaScript")
+→ Auto-detected as "preference". Persists 180 days.
 ```
 
-**Recall with smart ranking:**
+**Semantic dedup:**
 ```
-recall(query: "programming")
-→ Python (relevance: 0.92, 5 mentions, ACTIVE)
-→ Rust (relevance: 0.08, 1 mention, FADING)
+remember(content: "Works as data scientist at Google")
+remember(content: "Works as senior data scientist at Google")
+→ Second call reinforces first (80% similar). Keeps longer version.
 ```
 
-Python ranks first because it's been mentioned 5x. Rust ranks last because it was asked once and is fading. **This is what Karpathy wants.**
+**Preference supersede:**
+```
+remember(content: "User prefers dark mode")
+remember(content: "User prefers light mode")
+→ Superseded: "dark mode" → "light mode". One memory, not two.
+```
+
+**Recall auto-reinforces:**
+```
+recall(query: "MCP servers")
+→ Returns matching memories AND counts this as a mention.
+  mention_count goes from 1 → 2 automatically.
+```
+
+**Fuzzy forget:**
+```
+forget(content: "VS Code")
+→ Matches and removes "User prefers VS Code for all editing"
+```
 
 ## The Math
 
@@ -112,6 +138,10 @@ A one-time question from 2 months ago:
 
 A preference mentioned 8 times, last week:
 `1.0 × 0.5^(7/180) × 4.0 = 3.89` → top of every recall.
+
+## Backwards Compatibility
+
+v0.2.0 still accepts the old v0.1.0 tool names (`reinforce`, `prune`, `stats`). They map to the new tools internally. No breaking changes.
 
 ## License
 
